@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>인생에서 소중한 것 - 8강 토너먼트</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1:#0b1020;
+      --bg2:#121a30;
+      --ink:#eef2ff;
+      --muted: rgba(238,242,255,0.75);
+      --card: rgba(18,26,48,0.75);
+      --stroke: rgba(238,242,255,0.22);
+      --glow: rgba(167, 139, 250, 0.35);
+    }
+
+    *{ box-sizing:border-box; }
+    html, body{ height:100%; }
+    body{
+      margin:0;
+      color:var(--ink);
+      font-family: 'Press Start 2P', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      overflow:hidden;
+    }
+
+    body.play{
+      background: radial-gradient(1200px 700px at 20% 15%, #1a2550 0%, var(--bg1) 45%, #070a14 100%);
+    }
+    body.endingA{
+      background: radial-gradient(1000px 650px at 30% 20%, #ffb3d1 0%, #ff5fa0 38%, #2a0b2d 100%);
+    }
+    body.endingB{
+      background: radial-gradient(1100px 700px at 30% 20%, #8b93a6 0%, #2f3440 45%, #0e1118 100%);
+    }
+
+    .pixel-bg{ position:fixed; inset:0; pointer-events:none; opacity:0.9; }
+    .px{
+      position:absolute;
+      width:10px;
+      height:10px;
+      background: rgba(238,242,255,0.18);
+      box-shadow:
+        10px 0 0 rgba(238,242,255,0.10),
+        -10px 0 0 rgba(238,242,255,0.10),
+        0 10px 0 rgba(238,242,255,0.10),
+        0 -10px 0 rgba(238,242,255,0.10);
+      image-rendering: pixelated;
+      animation: drift linear infinite;
+    }
+    @keyframes drift{
+      0%{ transform: translateY(0) translateX(0) scale(1); opacity:0.35; }
+      50%{ opacity:0.75; }
+      100%{ transform: translateY(-120px) translateX(30px) scale(1.02); opacity:0; }
+    }
+
+    .float-layer, .rain-layer{ position:fixed; inset:0; pointer-events:none; z-index:1; }
+
+    .heart{
+      position:absolute;
+      bottom:-40px;
+      font-size:20px;
+      color: rgba(255,255,255,0.92);
+      animation: floatUp linear infinite;
+      text-shadow: 0 6px 0 rgba(0,0,0,0.12);
+    }
+    @keyframes floatUp{
+      0%{ transform: translateY(0) scale(1); opacity:0; }
+      10%{ opacity:0.9; }
+      100%{ transform: translateY(-110vh) scale(1.02); opacity:0; }
+    }
+
+    .drop{
+      position:absolute;
+      top:-20px;
+      width:6px;
+      height:18px;
+      border-radius:4px;
+      background: rgba(255,255,255,0.65);
+      box-shadow: 0 6px 0 rgba(0,0,0,0.15);
+      animation: rain linear infinite;
+    }
+    @keyframes rain{
+      0%{ transform: translateY(0); opacity:0; }
+      10%{ opacity:0.8; }
+      100%{ transform: translateY(120vh); opacity:0.1; }
+    }
+
+    .wrap{ width:min(920px, 100%); position:relative; z-index:2; }
+
+    .top{ display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:14px; }
+    .badge{
+      display:inline-flex;
+      padding:12px 14px;
+      background: rgba(0,0,0,0.25);
+      border: 2px solid rgba(255,255,255,0.18);
+      border-radius:14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      letter-spacing: -0.5px;
+      line-height:1.3;
+    }
+
+    .meta{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    .round{
+      padding:10px 12px;
+      background: rgba(0,0,0,0.25);
+      border: 2px solid rgba(255,255,255,0.18);
+      border-radius:12px;
+    }
+    .progress{ color: var(--muted); font-size:12px; }
+
+    .card{
+      background: var(--card);
+      border: 2px solid var(--stroke);
+      border-radius:24px;
+      padding:22px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.35), 0 0 0 6px rgba(0,0,0,0.12) inset;
+      backdrop-filter: blur(10px);
+    }
+
+    .question{ margin:0 0 18px 0; font-size:14px; opacity:0.95; line-height:1.5; }
+
+    .arena{
+      display:grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap:14px;
+      align-items:stretch;
+    }
+
+    .choice{
+      position:relative;
+      border: 2px solid rgba(255,255,255,0.24);
+      background: rgba(8,12,24,0.55);
+      border-radius:20px;
+      padding:18px 16px;
+      cursor:pointer;
+      color:var(--ink);
+      text-align:left;
+      box-shadow: 0 16px 35px rgba(0,0,0,0.35);
+      transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+      font-family: inherit;
+    }
+
+    .choice:disabled{ opacity:0.5; cursor:not-allowed; }
+    .choice:hover{ transform: translateY(-2px); border-color: rgba(167,139,250,0.55); box-shadow: 0 20px 45px rgba(0,0,0,0.38), 0 0 0 8px var(--glow); }
+    .choice:active{ transform: translateY(0px); }
+
+    .choiceLabel{ display:block; font-size:14px; line-height:1.35; }
+    .hint{ display:block; margin-top:10px; font-size:10px; color: var(--muted); }
+
+    .vs{
+      align-self:center;
+      padding:10px 12px;
+      border-radius:14px;
+      border: 2px dashed rgba(255,255,255,0.22);
+      color: rgba(255,255,255,0.85);
+      font-size:12px;
+      background: rgba(0,0,0,0.2);
+    }
+
+    .mini{ margin-top:18px; padding-top:14px; border-top: 2px solid rgba(255,255,255,0.14); }
+    .miniTitle{ font-size:10px; color: var(--muted); margin-bottom:10px; }
+    .miniTrack{ display:flex; gap:10px; }
+
+    .dot{
+      width:12px; height:12px;
+      border-radius:4px;
+      border: 2px solid rgba(255,255,255,0.25);
+      background: rgba(0,0,0,0.25);
+    }
+    .dot.done{ background: rgba(167,139,250,0.75); }
+    .dot.now{ background: rgba(255,255,255,0.65); }
+
+    .footer{ display:flex; justify-content:flex-end; margin-top:18px; }
+
+    .ghost, .primary{
+      border-radius:14px;
+      padding:12px 14px;
+      font-family: inherit;
+      font-size:12px;
+      cursor:pointer;
+      border: 2px solid rgba(255,255,255,0.20);
+    }
+    .ghost{ background: rgba(0,0,0,0.22); color: rgba(255,255,255,0.9); }
+    .ghost:hover{ border-color: rgba(167,139,250,0.5); }
+
+    .primary{ background: rgba(255,255,255,0.90); color:#0a0f1f; border-color: rgba(255,255,255,0.15); }
+    .primary:hover{ transform: translateY(-1px); }
+
+    .result{
+      background: rgba(0,0,0,0.22);
+      border: 2px solid rgba(255,255,255,0.18);
+      border-radius:24px;
+      padding:22px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.35);
+      backdrop-filter: blur(10px);
+      text-align:center;
+    }
+
+    .resultTitle{ font-size:12px; color: rgba(255,255,255,0.85); margin-bottom:12px; }
+    .winnerPill{
+      display:inline-flex;
+      padding:14px 16px;
+      border-radius:18px;
+      border: 2px solid rgba(255,255,255,0.25);
+      background: rgba(8,12,24,0.45);
+      box-shadow: 0 14px 35px rgba(0,0,0,0.35);
+      font-size:14px;
+      line-height:1.35;
+    }
+
+    .endingText{
+      margin-top:16px;
+      font-size:16px;
+      letter-spacing: 1px;
+      text-shadow: 0 6px 0 rgba(0,0,0,0.25);
+    }
+
+    /* Scene */
+    .scene{
+      position:relative;
+      height:180px;
+      margin-top:18px;
+      border-radius:20px;
+      border: 2px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.20);
+      overflow:hidden;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.35);
+    }
+
+    .ground{
+      position:absolute;
+      left:0; right:0; bottom:0;
+      height:46px;
+      background: rgba(0,0,0,0.25);
+      border-top: 2px solid rgba(255,255,255,0.12);
+    }
+
+    .man, .princess{ position:absolute; bottom:46px; width:78px; height:96px; }
+    .man{ left: 46%; transform: translateX(-50%); }
+
+    .man .head{
+      position:absolute; left:26px; top:6px; width:26px; height:26px;
+      background: rgba(255,255,255,0.85);
+      border:2px solid rgba(0,0,0,0.25);
+      border-radius:8px;
+    }
+    .man .body{
+      position:absolute; left:24px; top:34px; width:30px; height:34px;
+      background: rgba(167,139,250,0.85);
+      border:2px solid rgba(0,0,0,0.25);
+      border-radius:10px;
+    }
+    .man .leg{
+      position:absolute; top:72px; width:14px; height:18px;
+      background: rgba(255,255,255,0.75);
+      border:2px solid rgba(0,0,0,0.25);
+      border-radius:8px;
+    }
+    .man .leg.l{ left:24px; }
+    .man .leg.r{ left:40px; }
+
+    .princess{ right:-90px; }
+    .princess .crown{
+      position:absolute; left:26px; top:0px; width:26px; height:12px;
+      background: rgba(255,255,255,0.9);
+      border:2px solid rgba(0,0,0,0.25);
+      border-radius:8px;
+    }
+    .princess .phead{
+      position:absolute; left:24px; top:14px; width:30px; height:26px;
+      background: rgba(255,255,255,0.85);
+      border:2px solid rgba(0,0,0,0.25);
+      border-radius:10px;
+    }
+    .princess .dress{
+      position:absolute; left:18px; top:42px; width:42px; height:34px;
+      background: rgba(255,255,255,0.88);
+      border:2px solid rgba(0,0,0,0.25);
+      border-radius:12px;
+    }
+    .princess .pleg{
+      position:absolute; top:78px; width:14px; height:16px;
+      background: rgba(255,255,255,0.75);
+      border:2px solid rgba(0,0,0,0.25);
+      border-radius:8px;
+    }
+    .princess .pleg.l{ left:22px; }
+    .princess .pleg.r{ left:42px; }
+
+    .kiss, .anger{
+      position:absolute;
+      left: calc(46% + 14px);
+      bottom: 92px;
+      font-size:20px;
+      opacity:0;
+      text-shadow: 0 6px 0 rgba(0,0,0,0.12);
+    }
+
+    .sceneA .princess{ animation: princessA 3.2s ease-in-out forwards; }
+    .sceneA .kiss{ animation: kissA 3.2s ease-in-out forwards; color: rgba(255,255,255,0.95); }
+
+    @keyframes princessA{
+      0%{ right:-90px; }
+      55%{ right: calc(54% - 40px); }
+      70%{ right: calc(54% - 56px); }
+      100%{ right: calc(54% - 56px); }
+    }
+    @keyframes kissA{
+      0%{ opacity:0; transform: translateY(0) scale(1); }
+      55%{ opacity:0; }
+      72%{ opacity:1; transform: translateY(-4px) scale(1.1); }
+      100%{ opacity:0; transform: translateY(-16px) scale(1.15); }
+    }
+
+    .sceneB .princess{ animation: princessB 3.6s ease-in-out forwards; }
+    .sceneB .anger{ animation: angerB 3.6s ease-in-out forwards; color: rgba(255,255,255,0.92); }
+
+    @keyframes princessB{
+      0%{ right:-90px; }
+      40%{ right: calc(54% - 56px); }
+      62%{ right: calc(54% - 56px); }
+      100%{ right: -90px; }
+    }
+    @keyframes angerB{
+      0%{ opacity:0; transform: translateY(0) scale(1); }
+      38%{ opacity:0; }
+      55%{ opacity:1; transform: translateY(-2px) scale(1.05); }
+      75%{ opacity:1; transform: translateY(-6px) scale(1.08); }
+      100%{ opacity:0; transform: translateY(-12px) scale(1.1); }
+    }
+
+    @media (max-width: 720px){
+      .arena{ grid-template-columns: 1fr; }
+      .vs{ justify-self:center; }
+      .choice{ text-align:center; }
+      .top{ flex-direction:column; align-items:flex-start; }
+    }
+  </style>
+</head>
+<body class="play">
+  <!-- Ambient pixel particles -->
+  <div class="pixel-bg" id="pixelBg" aria-hidden="true"></div>
+
+  <!-- Ending FX layers (created dynamically) -->
+  <div id="fxLayer" aria-hidden="true"></div>
+
+  <main class="wrap">
+    <header class="top">
+      <div class="badge">인생에서 소중한 것</div>
+      <div class="meta">
+        <span class="round" id="roundLabel">8강</span>
+        <span class="progress" id="progressLabel">1/4</span>
+      </div>
+    </header>
+
+    <section class="card" id="playCard">
+      <h2 class="question">둘 중 하나를 골라줘</h2>
+
+      <div class="arena">
+        <button class="choice" id="btnLeft" type="button">
+          <span class="choiceLabel" id="leftLabel">-</span>
+          <span class="hint">클릭</span>
+        </button>
+
+        <div class="vs">VS</div>
+
+        <button class="choice" id="btnRight" type="button">
+          <span class="choiceLabel" id="rightLabel">-</span>
+          <span class="hint">클릭</span>
+        </button>
+      </div>
+
+      <div class="mini">
+        <div class="miniTitle">현재 라운드 진행</div>
+        <div class="miniTrack" id="miniTrack" aria-hidden="true"></div>
+      </div>
+
+      <div class="footer">
+        <button class="ghost" id="btnRestart" type="button">처음부터</button>
+      </div>
+    </section>
+
+    <section class="result" id="resultCard" hidden>
+      <div class="resultTitle">우승</div>
+      <div class="winnerPill" id="winnerPill">-</div>
+
+      <div class="endingText" id="endingText">-</div>
+
+      <div class="scene" id="scene" aria-hidden="true">
+        <div class="ground"></div>
+
+        <div class="man">
+          <div class="head"></div>
+          <div class="body"></div>
+          <div class="leg l"></div>
+          <div class="leg r"></div>
+        </div>
+
+        <div class="princess">
+          <div class="crown"></div>
+          <div class="phead"></div>
+          <div class="dress"></div>
+          <div class="pleg l"></div>
+          <div class="pleg r"></div>
+        </div>
+
+        <div class="kiss" id="kiss">♥</div>
+        <div class="anger" id="anger">!!</div>
+      </div>
+
+      <div class="footer">
+        <button class="primary" id="btnAgain" type="button">다시 하기</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const INITIAL_CHOICES = [
+      "축구⚽️",
+      "골프⛳️",
+      "담배🚬",
+      "친구들👬",
+      "차 🚗",
+      "돈💵",
+      "교촌허니콤보🍗",
+      "유림👸",
+    ];
+
+    const el = (id) => document.getElementById(id);
+
+    const roundLabel = (n) => (n === 8 ? "8강" : n === 4 ? "4강" : n === 2 ? "결승" : `${n}강`);
+
+    function shuffle(arr){
+      const a = [...arr];
+      for(let i=a.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildPairs(items){
+      const p = [];
+      for(let i=0;i<items.length;i+=2){
+        p.push([items[i], items[i+1]]);
+      }
+      return p;
+    }
+
+    // UI references
+    const playCard = el("playCard");
+    const resultCard = el("resultCard");
+    const roundLabelEl = el("roundLabel");
+    const progressLabelEl = el("progressLabel");
+
+    const btnLeft = el("btnLeft");
+    const btnRight = el("btnRight");
+    const leftLabel = el("leftLabel");
+    const rightLabel = el("rightLabel");
+
+    const miniTrack = el("miniTrack");
+
+    const winnerPill = el("winnerPill");
+    const endingText = el("endingText");
+    const scene = el("scene");
+    const kiss = el("kiss");
+    const anger = el("anger");
+
+    const fxLayer = el("fxLayer");
+
+    // State
+    let items = [];
+    let winners = [];
+    let matchIdx = 0;
+    let winner = null;
+
+    function resetFx(){
+      fxLayer.innerHTML = "";
+      fxLayer.className = "";
+    }
+
+    function setMode(mode){
+      document.body.className = mode;
+    }
+
+    function renderMiniTrack(pairs){
+      miniTrack.innerHTML = "";
+      for(let i=0;i<pairs.length;i++){
+        const dot = document.createElement("span");
+        dot.className = "dot" + (i < matchIdx ? " done" : i === matchIdx ? " now" : "");
+        miniTrack.appendChild(dot);
+      }
+    }
+
+    function renderMatch(){
+      const pairs = buildPairs(items);
+      const [l, r] = pairs[matchIdx] || [null, null];
+
+      roundLabelEl.textContent = roundLabel(items.length);
+      progressLabelEl.textContent = `${matchIdx + 1}/${pairs.length}`;
+
+      leftLabel.textContent = l ?? "-";
+      rightLabel.textContent = r ?? "-";
+
+      btnLeft.disabled = !l;
+      btnRight.disabled = !r;
+
+      renderMiniTrack(pairs);
+    }
+
+    function choose(pick){
+      winners.push(pick);
+      matchIdx += 1;
+
+      // Round finished
+      if(winners.length === items.length / 2){
+        items = winners;
+        winners = [];
+        matchIdx = 0;
+
+        if(items.length === 1){
+          winner = items[0];
+          showResult();
+          return;
+        }
+      }
+
+      renderMatch();
+    }
+
+    function showPlay(){
+      winner = null;
+      setMode("play");
+      resetFx();
+
+      playCard.hidden = false;
+      resultCard.hidden = true;
+
+      renderMatch();
+    }
+
+    function showResult(){
+      const aEnding = winner === "유림👸";
+      setMode(aEnding ? "endingA" : "endingB");
+
+      playCard.hidden = true;
+      resultCard.hidden = false;
+
+      winnerPill.textContent = winner;
+      endingText.textContent = aEnding ? "HAPPY ENDING" : "DO IT AGAIN";
+
+      // Reset scene + trigger animation
+      scene.classList.remove("sceneA", "sceneB");
+      // force reflow
+      void scene.offsetWidth;
+      scene.classList.add(aEnding ? "sceneA" : "sceneB");
+
+      kiss.style.display = aEnding ? "block" : "none";
+      anger.style.display = aEnding ? "none" : "block";
+
+      // FX layer
+      resetFx();
+      if(aEnding){
+        const layer = document.createElement("div");
+        layer.className = "float-layer";
+        for(let i=0;i<22;i++){
+          const h = document.createElement("span");
+          h.className = "heart";
+          h.textContent = "♥";
+          h.style.left = `${(i * 13) % 100}%`;
+          h.style.animationDelay = `${(i % 10) * 0.25}s`;
+          h.style.animationDuration = `${4 + (i % 6)}s`;
+          h.style.transform = `scale(${0.8 + (i % 4) * 0.15})`;
+          layer.appendChild(h);
+        }
+        fxLayer.appendChild(layer);
+      }else{
+        const layer = document.createElement("div");
+        layer.className = "rain-layer";
+        for(let i=0;i<40;i++){
+          const d = document.createElement("span");
+          d.className = "drop";
+          d.style.left = `${(i * 7) % 100}%`;
+          d.style.animationDelay = `${(i % 12) * 0.18}s`;
+          d.style.animationDuration = `${1.2 + (i % 6) * 0.22}s`;
+          layer.appendChild(d);
+        }
+        fxLayer.appendChild(layer);
+      }
+    }
+
+    function restart(){
+      items = shuffle(INITIAL_CHOICES);
+      winners = [];
+      matchIdx = 0;
+      showPlay();
+    }
+
+    function buildPixelBg(){
+      const bg = el("pixelBg");
+      bg.innerHTML = "";
+      for(let i=0;i<36;i++){
+        const s = document.createElement("span");
+        s.className = "px";
+        s.style.left = `${(i * 17) % 100}%`;
+        s.style.top = `${(i * 29) % 100}%`;
+        s.style.animationDelay = `${(i % 9) * 0.2}s`;
+        s.style.animationDuration = `${3 + (i % 7)}s`;
+        bg.appendChild(s);
+      }
+    }
+
+    // Events
+    btnLeft.addEventListener("click", () => choose(leftLabel.textContent));
+    btnRight.addEventListener("click", () => choose(rightLabel.textContent));
+    el("btnRestart").addEventListener("click", restart);
+    el("btnAgain").addEventListener("click", restart);
+
+    // Init
+    buildPixelBg();
+    restart();
+  </script>
+</body>
+</html>
